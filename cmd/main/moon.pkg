@@ -1,0 +1,5 @@
+// import {
+//   "moonseat/allocator" @lib,
+// }
+
+pkgtype(kind: "executable")
