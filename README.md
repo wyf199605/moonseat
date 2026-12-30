@@ -67,12 +67,16 @@ moon run cmd/main -- --check "$(cat examples/classroom.json)" '[{"person":"a","g
 
 活动临时变化时，`--move '<problem JSON>' '<assignment array JSON>' person target_group` 可以尝试将指定成员及其所有传递性同组成员整体迁移。如果容量、分开或固定座位规则冲突，会返回相关诊断且不会修改原来的分配。不进行搜索，不会为了移动一位成员而擅自移动其他人。
 
+两桌都坐满时，单独移动可能不可行。可用 `--swap '<problem JSON>' '<assignment array JSON>' person_a person_b` 原子交换两位参与者的完整同组组件；全部约束在交换后的分配上一次性验证，失败仍保留原来的分配。
+
 ## 接口
 
 | 公共函数 | 作用 |
 | --- | --- |
 | `solve(problem, max_nodes=100000)` | 结构化约束输入，完整解或失败报告 |
 | `validate_problem(problem)` | 结构性输入检查，不尝试判定可行性 |
+| `preview_swap(problem, assignments, person_a, person_b)` | 原子交换两个完整同组组件 |
+| `preview_swap_json(...)` | JSON 版本的交换预览 |
 | `preview_move(problem, assignments, person, target_group)` | 不修改原分配的同组成员改派预览 |
 | `preview_move_json(...)` | JSON 版本的改派预览 |
 | `summarize_assignment(problem, assignments)` | 合法分配的成员与剩余容量清单 |

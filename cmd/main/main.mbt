@@ -40,7 +40,20 @@ fn main {
     println(
       "Move: moon run cmd/main -- --move '<problem JSON>' '<assignment array JSON>' person target_group",
     )
+    println(
+      "Swap: moon run cmd/main -- --swap '<problem JSON>' '<assignment array JSON>' person_a person_b",
+    )
     println("Exit: 0 solved, 2 invalid input, 3 infeasible, 4 budget exceeded")
+    return
+  }
+  if args.length() > 1 && args[1] == "--swap" {
+    if args.length() != 6 {
+      fail_usage(
+        "Expected --swap, problem JSON, assignment array JSON, person A, person B",
+      )
+      return
+    }
+    emit(@moonseat.preview_swap_json(args[2], args[3], args[4], args[5]))
     return
   }
   if args.length() > 1 && args[1] == "--move" {

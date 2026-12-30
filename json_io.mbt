@@ -204,3 +204,52 @@ pub fn preview_move_json(
       }
   }
 }
+
+///|
+/// Preview an atomic component swap from JSON, retaining availability rules.
+pub fn preview_swap_json(
+  problem_json : String,
+  assignments_json : String,
+  person_a : String,
+  person_b : String,
+) -> Report {
+  let checked = check_assignment_json(problem_json, assignments_json)
+  if checked.status != Solved {
+    return checked
+  }
+  match decode_problem(problem_json) {
+    Ok((problem, availability)) => {
+      let swapped = preview_swap(
+        problem,
+        checked.assignments,
+        person_a,
+        person_b,
+      )
+      if swapped.status != Solved {
+        return swapped
+      }
+      let issues = validate_assignment_with_availability(
+        problem,
+        swapped.assignments,
+        availability,
+      )
+      if issues.length() > 0 {
+        {
+          status: InvalidInput,
+          assignments: [],
+          explored: 0,
+          diagnostics: issues,
+        }
+      } else {
+        swapped
+      }
+    }
+    Err(issue) =>
+      {
+        status: InvalidInput,
+        assignments: [],
+        explored: 0,
+        diagnostics: [issue],
+      }
+  }
+}

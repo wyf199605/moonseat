@@ -13,6 +13,10 @@ pub fn preview_move(Problem, Array[Assignment], String, String) -> Report
 
 pub fn preview_move_json(String, String, String, String) -> Report
 
+pub fn preview_swap(Problem, Array[Assignment], String, String) -> Report
+
+pub fn preview_swap_json(String, String, String, String) -> Report
+
 pub fn report_json(Report) -> String
 
 pub fn solve(Problem, max_nodes? : Int32) -> Report
