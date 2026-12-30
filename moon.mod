@@ -2,13 +2,13 @@ name = "wyf199605/moonseat"
 
 version = "0.1.0"
 
-readme = "README.mbt.md"
+readme = "README.md"
 
 repository = "https://github.com/wyf199605/moonseat"
 
 license = "Apache-2.0"
 
-keywords = ["constraint-solving", "grouping", "seating", "allocation"]
+keywords = [ "constraint-solving", "grouping", "seating", "allocation" ]
 
 preferred_target = "native"
 

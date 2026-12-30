@@ -1,5 +1,7 @@
-// import {
-//   "moonseat/allocator" @lib,
-// }
+import {
+  "wyf199605/moonseat",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+}
 
 pkgtype(kind: "executable")

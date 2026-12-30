@@ -1,1 +1,110 @@
-README.mbt.md
+# MoonSeat · 约束式分组与排桌
+
+[English summary](#english-summary) · [设计说明](docs/design.md) · [开发计划](docs/implementation-plan.md)
+
+组织聚餐、活动或课堂分组时，经常既要安排有限的座位，又要让某些人同组、某些人分开，还要照顾已经固定的座位。手动表格容易漏掉约束；只用贪心分配，也可能在明明有解时卡住。
+
+MoonSeat 是完全使用 MoonBit 编写的小型约束求解库及命令行工具。无需数据库、第三方求解器或网络；输入使用不含个人信息的任意 ID。
+
+## 快速运行
+
+需要 [MoonBit 官方工具链](https://www.moonbitlang.com/download/)（实测 Moon 0.1.20261218，moonc v1.0.0-rc3+59b6157b9）。当前版本从源码运行，未发布 Mooncakes 包。
+
+```sh
+git clone https://github.com/wyf199605/moonseat
+cd moonseat
+moon check
+moon test --target native
+moon run cmd/main -- "$(cat examples/classroom.json)"
+```
+
+输入是一个 JSON 对象（所有字段必填，即使约束为空也要传空数组）：
+
+```json
+{
+  "people": ["a", "b", "c", "d"],
+  "groups": [
+    {"id": "X", "capacity": 2},
+    {"id": "Y", "capacity": 2}
+  ],
+  "together": [{"a": "a", "b": "b"}],
+  "apart": [{"a": "a", "b": "c"}],
+  "fixed": [{"person": "b", "group": "Y"}]
+}
+```
+
+例如 a、b 同组；a、c 分组；b 固定在 Y。运行结果如下：
+
+```json
+{"status":"solved","assignments":[{"person":"a","group":"Y"},{"person":"b","group":"Y"},{"person":"c","group":"X"},{"person":"d","group":"X"}],"explored":3,"diagnostics":[]}
+```
+
+较大的例子：40 人、5 桌、每桌 8 人，有多个同桌、分桌及固定桌约束（所有 ID 是合成数据）。
+
+```sh
+moon run cmd/main -- "$(cat examples/banquet40.json)"
+moon run cmd/main -- "$(cat examples/unsatisfiable.json)"
+moon run cmd/main -- "$(cat examples/classroom.json)" 0
+```
+
+这三个命令分别展示可行分配、已证明无解及搜索预算耗尽。后两个返回非零退出码，这是预期行为。
+
+## 接口
+
+| 公共函数 | 作用 |
+| --- | --- |
+| `solve(problem, max_nodes=100000)` | 结构化约束输入，完整解或失败报告 |
+| `validate_problem(problem)` | 结构性输入检查，不尝试判定可行性 |
+| `validate_assignment(problem, assignments)` | 独立验证分组结果，也可检查人工调整后的结果 |
+| `solve_json(input, max_nodes=100000)` | 严格解析 JSON 再求解 |
+| `report_json(report)` | 生成稳定的 JSON 状态与分配结果 |
+
+主要类型：`Problem`、`Group`、`Pair`、`Lock`、`Assignment`、`Report`、`Diagnostic`、`Status`。可查看 [测试用例](allocator_test.mbt) 获取直接调用示例。
+
+| 状态 | CLI 退出码 | 含义 |
+| --- | ---: | --- |
+| `solved` | 0 | 已找到满足全部约束的分配 |
+| `invalid_input` | 2 | 输入结构、引用、类型或参数错误 |
+| `infeasible` | 3 | 预检或完全搜索已经证明无解 |
+| `budget_exceeded` | 4 | 已耗尽分支预算，不能据此判断无解 |
+
+报告中的 `explored` 是尝试过的分配分支数，不是时间毫秒数。失败报告的 assignments 为空；diagnostics 提供稳定的机器可读 code 与人类可读 message。
+
+## 算法与边界
+
+1. 先验证 ID、容量、约束引用及列表上限；严格 JSON 拒绝重复、未知或缺失的字段。
+2. 使用并查集合并具有传递性的同组约束；把分组限制转换为合并组件之间的冲突。
+3. 预先识别总容量不足、组件内互斥、固定组冲突等逻辑矛盾。
+4. 有界回溯优先选择候选组最少的组件，使用确定性的次序，再按剩余可用容量选择候选组。全部搜索分支失败才报告已证明无解。
+
+支持最多 256 人、128 组，容量非负，同组和分组可以重复。空实例有效；每个人恰好一组。相同输入及预算会返回稳定结果，输入次序变化可能产生另一个合法解。默认预算 100,000 个分支，可以调整；这是分支数量的上限而非运行时间保证。最坏情况仍为指数复杂度。
+
+MoonSeat 不追求软偏好、社交公平或全局最优；不存储用户数据；不是需要替代人工确认的自动排班产品。真实场景请用匿名 ID 并在最终分配前复核约束。
+
+## 测试
+
+```sh
+moon version --all
+moon check --deny-warn
+moon test --target native
+moon test --target all
+bash scripts/smoke.sh
+```
+
+单元测试覆盖多种冲突、确定性、严格 JSON、验证器、搜索预算与整数上界。独立穷举对照包含 12,288 个 4 人约束实例，与简单枚举算法比较状态；还有 40 人案例。命令行 smoke 测试使用 Python 3 独立验算所有人员、容量及约束，并检查退出码。
+
+## English summary
+
+MoonSeat is a dependency-free MoonBit library and native CLI for assigning
+people to finite-capacity groups under hard together, apart and fixed-placement
+constraints. It uses union-find, constraint normalization and deterministic,
+budgeted backtracking, plus an independent assignment validator. Its output
+distinguishes malformed input, proven infeasibility and an exhausted search
+budget. It never returns partial assignments as solutions.
+
+Use the commands above; the CLI takes one JSON string argument and an optional
+nonnegative integer branch budget. All examples contain synthetic identifiers.
+This is a first-feasible solver, not a soft-preference optimizer. Maximum input
+sizes are 256 people and 128 groups, with exponential worst-case search.
+
+License: Apache-2.0.

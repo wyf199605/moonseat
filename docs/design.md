@@ -47,3 +47,7 @@ rule holds. This is useful after a human rearranges seats too.
   with exit status 0 solved, 2 invalid, 3 infeasible, 4 budget exceeded.
 - All examples use synthetic IDs, not names or personal data.
 - Apache-2.0. Reproducible tests and documented limitations.
+
+Repository: <https://github.com/wyf199605/moonseat>.
+Module: `wyf199605/moonseat`. The CLI is supported and verified on the native
+backend; the library is tested on all compiler targets available in the SDK.

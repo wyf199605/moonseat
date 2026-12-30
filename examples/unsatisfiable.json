@@ -1,0 +1,7 @@
+{
+  "people": ["a", "b", "c"],
+  "groups": [{"id": "X", "capacity": 3}, {"id": "Y", "capacity": 3}],
+  "together": [],
+  "apart": [{"a": "a", "b": "b"}, {"a": "a", "b": "c"}, {"a": "b", "b": "c"}],
+  "fixed": []
+}
