@@ -18,7 +18,7 @@ moon test --target native
 moon run cmd/main -- "$(cat examples/classroom.json)"
 ```
 
-输入是一个 JSON 对象（所有字段必填，即使约束为空也要传空数组）：
+输入是一个 JSON 对象（基础五个字段必填；即使约束为空也要传空数组，availability 可选）：
 
 ```json
 {
@@ -93,9 +93,15 @@ moon run cmd/main -- --check "$(cat examples/classroom.json)" '[{"person":"a","g
 
 报告中的 `explored` 是尝试过的分配分支数，不是时间毫秒数。失败报告的 assignments 为空；diagnostics 提供稳定的机器可读 code 与人类可读 message。
 
-## 可用组限制（MoonBit API）
+## 可用组限制
 
 特定参与者只能去部分桌组时，可调用 `solve_with_availability(problem, availability, max_nodes=100000)`，每条限制为 `{person: "a", groups: ["X", "Y"]}`。没有限制的人可以去任何组；空列表表示没有可用组。重复限制与同组成员的限制按交集计算，无法满足任何共同可用组为无解；未声明的人或组是无效输入。用 `validate_assignment_with_availability` 独立检查这个额外条件。原来的 `Problem` 与 `solve` 接口保持不变。
+
+JSON 形式支持可选 `"availability": [{"person":"a","groups":["X","Y"]}]`。在求解、检查、占用统计与改派预览入口均校验此条件，不会在人工调整时丢失限制。示例：
+
+```sh
+moon run cmd/main -- "$(cat examples/availability.json)"
+```
 
 ## 算法与边界
 

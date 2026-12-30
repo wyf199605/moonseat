@@ -59,3 +59,33 @@ test "availability restricts permitted groups and intersects through together ru
   )
   assert_eq(@moonseat.solve_with_availability(p, []), @moonseat.solve(p))
 }
+
+///|
+test "optional JSON availability survives solve, check, report, and move" {
+  let input =
+    #|{"people":["a"],"groups":[{"id":"X","capacity":1},{"id":"Y","capacity":1}],"together":[],"apart":[],"fixed":[],"availability":[{"person":"a","groups":["Y"]}]}
+  let correct =
+    #|[{"person":"a","group":"Y"}]
+  let wrong =
+    #|[{"person":"a","group":"X"}]
+  let solved = @moonseat.solve_json(input)
+  assert_eq(solved.status.label(), "solved")
+  assert_eq(solved.assignments[0].group, "Y")
+  assert_eq(
+    @moonseat.check_assignment_json(input, correct).status.label(),
+    "solved",
+  )
+  assert_true(
+    @moonseat.check_assignment_json(input, wrong).diagnostics.any(d => {
+      d.code == "availability_violation"
+    }),
+  )
+  assert_true(@moonseat.summarize_json(input, wrong) is Err(_))
+  assert_eq(
+    @moonseat.preview_move_json(input, correct, "a", "X").status.label(),
+    "invalid_input",
+  )
+  let bad =
+    #|{"people":["a"],"groups":[{"id":"X","capacity":1}],"together":[],"apart":[],"fixed":[],"availability":[{"person":"a","groups":["X"],"typo":true}]}
+  assert_eq(@moonseat.solve_json(bad).diagnostics[0].code, "invalid_schema")
+}

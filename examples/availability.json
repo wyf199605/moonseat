@@ -1,0 +1,15 @@
+{
+  "people": ["a", "b", "c"],
+  "groups": [
+    {"id": "X", "capacity": 2},
+    {"id": "Y", "capacity": 2},
+    {"id": "Z", "capacity": 2}
+  ],
+  "together": [{"a":"a","b":"b"}],
+  "apart": [{"a":"b","b":"c"}],
+  "fixed": [],
+  "availability": [
+    {"person":"a","groups":["X","Y"]},
+    {"person":"b","groups":["Y","Z"]}
+  ]
+}
