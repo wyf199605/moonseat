@@ -51,3 +51,37 @@ for name, status in [('unsatisfiable','infeasible'),('budget','budget_exceeded')
     assert r['assignments']==[]
     print(f'{name}: {status} ({r["diagnostics"][0]["code"]})')
 PY
+
+# Third-party editors can check, summarize or rearrange an existing assignment.
+problem="$(cat examples/availability.json)"
+"$exe" "$problem" > "$tmp/availability.json"
+assignments="$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["assignments"]))' "$tmp/availability.json")"
+"$exe" --check "$problem" "$assignments" > "$tmp/checked.json"
+"$exe" --summary "$problem" "$assignments" > "$tmp/summary.json"
+"$exe" --move "$problem" "$assignments" c Z > "$tmp/moved.json"
+set +e
+"$exe" --move "$problem" "$assignments" a Z > "$tmp/rejected_move.json"
+rejected_move=$?
+set -e
+test "$rejected_move" -eq 2
+full='{"people":["a","b","c","d"],"groups":[{"id":"X","capacity":2},{"id":"Y","capacity":2}],"together":[{"a":"a","b":"b"},{"a":"c","b":"d"}],"apart":[],"fixed":[]}'
+placed='[{"person":"a","group":"X"},{"person":"b","group":"X"},{"person":"c","group":"Y"},{"person":"d","group":"Y"}]'
+"$exe" --swap "$full" "$placed" a c > "$tmp/swapped.json"
+python3 - "$tmp" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+def load(name): return json.loads((root / f'{name}.json').read_text())
+def positions(name): return {x['person']: x['group'] for x in load(name)['assignments']}
+assert positions('availability') == {'a':'Y','b':'Y','c':'X'}
+assert load('checked')['status'] == 'solved' and load('checked')['explored'] == 0
+assert load('summary') == [
+    {'group':'X','capacity':2,'members':['c'],'remaining':1},
+    {'group':'Y','capacity':2,'members':['a','b'],'remaining':0},
+    {'group':'Z','capacity':2,'members':[],'remaining':2},
+]
+assert positions('moved') == {'a':'Y','b':'Y','c':'Z'}
+assert load('rejected_move')['status'] == 'invalid_input'
+assert any(d['code']=='availability_violation' for d in load('rejected_move')['diagnostics'])
+assert positions('swapped') == {'a':'Y','b':'Y','c':'X','d':'X'}
+print('availability, check, summary, move, rejected move, and full-table swap: verified')
+PY
