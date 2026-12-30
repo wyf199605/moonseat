@@ -89,3 +89,29 @@ test "optional JSON availability survives solve, check, report, and move" {
     #|{"people":["a"],"groups":[{"id":"X","capacity":1}],"together":[],"apart":[],"fixed":[],"availability":[{"person":"a","groups":["X"],"typo":true}]}
   assert_eq(@moonseat.solve_json(bad).diagnostics[0].code, "invalid_schema")
 }
+
+///|
+test "shared permitted-domain capacity contradiction is proven without exploring" {
+  let p : @moonseat.Problem = {
+    people: ["a", "b", "c"],
+    groups: [
+      { id: "X", capacity: 1, },
+      { id: "Y", capacity: 1, },
+      { id: "Z", capacity: 1, },
+    ],
+    together: [],
+    apart: [],
+    fixed: [],
+  }
+  let rules : Array[@moonseat.Availability] = [
+    { person: "a", groups: ["X", "Y"], },
+    { person: "b", groups: ["X", "Y"], },
+    { person: "c", groups: ["X", "Y"], },
+  ]
+  let result = @moonseat.solve_with_availability(p, rules, max_nodes=0)
+  assert_eq(result.status.label(), "infeasible")
+  assert_eq(result.explored, 0)
+  assert_eq(result.diagnostics[0].code, "domain_capacity_exceeded")
+  let feasible = @moonseat.solve_with_availability(p, [rules[0], rules[1]])
+  assert_eq(feasible.status.label(), "solved")
+}

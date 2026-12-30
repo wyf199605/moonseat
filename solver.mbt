@@ -168,6 +168,36 @@ fn normalize(
       }
     }
   }
+  // Components with identical candidate sets must fit in their combined
+  // capacity. A contradiction here is a proof, not a budget failure.
+  let domain_loads : Map[String, Int32] = Map([])
+  for c in 0..<k {
+    let size = members[c].length()
+    let mut total_capacity = 0
+    let group_ids : Array[String] = []
+    for g in 0..<m {
+      if permitted[c][g] &&
+        (lock_group[c] < 0 || lock_group[c] == g) &&
+        capacity[g] >= size {
+        total_capacity = total_capacity + capacity[g]
+        group_ids.push(g.to_string())
+      }
+    }
+    let key = group_ids.join(",")
+    let already = match domain_loads.get(key) {
+      Some(load) => load
+      None => 0
+    }
+    let load = already + size
+    if load > total_capacity {
+      return Err(
+        diagnostic(
+          "domain_capacity_exceeded", "Components sharing a permitted group set need more capacity than those groups provide",
+        ),
+      )
+    }
+    domain_loads[key] = load
+  }
   Ok({
     members,
     component_of,
