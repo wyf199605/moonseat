@@ -113,3 +113,19 @@ pub fn report_json(report : Report) -> String {
   }
   Json::object(object).stringify()
 }
+
+///|
+/// Summarize a verified JSON allocation including empty groups.
+pub fn summarize_json(
+  problem_json : String,
+  assignments_json : String,
+) -> Result[Array[GroupSummary], Array[Diagnostic]] {
+  let checked = check_assignment_json(problem_json, assignments_json)
+  if checked.status != Solved {
+    return Err(checked.diagnostics)
+  }
+  match decode_problem(problem_json) {
+    Ok(problem) => summarize_assignment(problem, checked.assignments)
+    Err(issue) => Err([issue])
+  }
+}

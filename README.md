@@ -59,12 +59,18 @@ moon run cmd/main -- --check "$(cat examples/classroom.json)" '[{"person":"a","g
 
 符合所有约束返回 `solved` 和 0 个探索分支；不合法的分配返回 `invalid_input`、退出码 2 和相应约束诊断。不会自动修改原始分配。
 
+## 桌位占用清单
+
+对同一组问题与合法分配，用 `--summary` 替换 `--check` 可输出每桌成员、容量、剩余座位，包括空桌。输出数组按照输入的组顺序排列，成员按照原始人员顺序排列，不受分配数组排序影响。不合法时返回诊断、退出码 2，不输出误导性统计。
+
 ## 接口
 
 | 公共函数 | 作用 |
 | --- | --- |
 | `solve(problem, max_nodes=100000)` | 结构化约束输入，完整解或失败报告 |
 | `validate_problem(problem)` | 结构性输入检查，不尝试判定可行性 |
+| `summarize_assignment(problem, assignments)` | 合法分配的成员与剩余容量清单 |
+| `summarize_json(problem_json, assignments_json)` | JSON 版本的占用清单 |
 | `check_assignment_json(problem_json, assignments_json)` | 对已有分配 JSON 进行独立校验 |
 | `validate_assignment(problem, assignments)` | 独立验证分组结果，也可检查人工调整后的结果 |
 | `solve_json(input, max_nodes=100000)` | 严格解析 JSON 再求解 |

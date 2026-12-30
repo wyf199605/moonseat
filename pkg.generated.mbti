@@ -15,6 +15,10 @@ pub fn solve(Problem, max_nodes? : Int32) -> Report
 
 pub fn solve_json(String, max_nodes? : Int32) -> Report
 
+pub fn summarize_assignment(Problem, Array[Assignment]) -> Result[Array[GroupSummary], Array[Diagnostic]]
+
+pub fn summarize_json(String, String) -> Result[Array[GroupSummary], Array[Diagnostic]]
+
 pub fn validate_assignment(Problem, Array[Assignment]) -> Array[Diagnostic]
 
 pub fn validate_problem(Problem) -> Array[Diagnostic]
@@ -38,6 +42,14 @@ pub(all) struct Diagnostic {
 pub(all) struct Group {
   id : String
   capacity : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct GroupSummary {
+  group : String
+  capacity : Int32
+  members : Array[String]
+  remaining : Int32
 }
 
 #derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)

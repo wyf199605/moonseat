@@ -34,7 +34,27 @@ fn main {
     println(
       "Verify: moon run cmd/main -- --check '<problem JSON>' '<assignment array JSON>'",
     )
+    println(
+      "Summary: moon run cmd/main -- --summary '<problem JSON>' '<assignment array JSON>'",
+    )
     println("Exit: 0 solved, 2 invalid input, 3 infeasible, 4 budget exceeded")
+    return
+  }
+  if args.length() > 1 && args[1] == "--summary" {
+    if args.length() != 4 {
+      fail_usage("Expected --summary, problem JSON, assignment array JSON")
+      return
+    }
+    match @moonseat.summarize_json(args[2], args[3]) {
+      Ok(groups) => println(@json.to_json(groups).stringify())
+      Err(issues) =>
+        emit({
+          status: InvalidInput,
+          assignments: [],
+          explored: 0,
+          diagnostics: issues,
+        })
+    }
     return
   }
   if args.length() > 1 && args[1] == "--check" {
