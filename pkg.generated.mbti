@@ -7,6 +7,8 @@ import {
 }
 
 // Values
+pub fn check_assignment_json(String, String) -> Report
+
 pub fn report_json(Report) -> String
 
 pub fn solve(Problem, max_nodes? : Int32) -> Report

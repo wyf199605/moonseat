@@ -49,12 +49,23 @@ moon run cmd/main -- "$(cat examples/classroom.json)" 0
 
 这三个命令分别展示可行分配、已证明无解及搜索预算耗尽。后两个返回非零退出码，这是预期行为。
 
+## 检查手工调整
+
+已有排桌结果也可以单独验证，无需再次求解。传入原始问题 JSON 和调整后的分配数组：
+
+```sh
+moon run cmd/main -- --check "$(cat examples/classroom.json)" '[{"person":"a","group":"Y"},{"person":"b","group":"Y"},{"person":"c","group":"X"},{"person":"d","group":"X"}]'
+```
+
+符合所有约束返回 `solved` 和 0 个探索分支；不合法的分配返回 `invalid_input`、退出码 2 和相应约束诊断。不会自动修改原始分配。
+
 ## 接口
 
 | 公共函数 | 作用 |
 | --- | --- |
 | `solve(problem, max_nodes=100000)` | 结构化约束输入，完整解或失败报告 |
 | `validate_problem(problem)` | 结构性输入检查，不尝试判定可行性 |
+| `check_assignment_json(problem_json, assignments_json)` | 对已有分配 JSON 进行独立校验 |
 | `validate_assignment(problem, assignments)` | 独立验证分组结果，也可检查人工调整后的结果 |
 | `solve_json(input, max_nodes=100000)` | 严格解析 JSON 再求解 |
 | `report_json(report)` | 生成稳定的 JSON 状态与分配结果 |

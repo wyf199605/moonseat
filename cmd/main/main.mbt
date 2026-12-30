@@ -12,12 +12,37 @@ fn fail_usage(message : String) -> Unit {
 }
 
 ///|
+fn emit(report : @moonseat.Report) -> Unit {
+  println(@moonseat.report_json(report))
+  let code = match report.status {
+    Solved => 0
+    InvalidInput => 2
+    Infeasible => 3
+    BudgetExceeded => 4
+  }
+  if code != 0 {
+    @env.exit(code)
+  }
+}
+
+///|
 fn main {
   let args = @env.args()
   if args.length() == 2 && args[1] == "--help" {
     println("Usage: moon run cmd/main -- '<problem JSON>' [max_nodes]")
     println("Example: moon run cmd/main -- \"$(cat examples/classroom.json)\"")
+    println(
+      "Verify: moon run cmd/main -- --check '<problem JSON>' '<assignment array JSON>'",
+    )
     println("Exit: 0 solved, 2 invalid input, 3 infeasible, 4 budget exceeded")
+    return
+  }
+  if args.length() > 1 && args[1] == "--check" {
+    if args.length() != 4 {
+      fail_usage("Expected --check, problem JSON, assignment array JSON")
+      return
+    }
+    emit(@moonseat.check_assignment_json(args[2], args[3]))
     return
   }
   if args.length() < 2 || args.length() > 3 {
@@ -36,15 +61,5 @@ fn main {
   } else {
     100000
   }
-  let report = @moonseat.solve_json(args[1], max_nodes~)
-  println(@moonseat.report_json(report))
-  let code = match report.status {
-    Solved => 0
-    InvalidInput => 2
-    Infeasible => 3
-    BudgetExceeded => 4
-  }
-  if code != 0 {
-    @env.exit(code)
-  }
+  emit(@moonseat.solve_json(args[1], max_nodes~))
 }

@@ -30,25 +30,76 @@ fn exact_problem_shape(value : Json) -> Bool {
     _ => false
   }
 }
-/// Decode strict JSON input, then solve. Unknown/missing fields, duplicate keys
 
 ///|
-/// and type errors are invalid input, not infeasible.
-pub fn solve_json(input : String, max_nodes~ : Int32 = 100000) -> Report {
+fn decode_problem(input : String) -> Result[Problem, Diagnostic] {
   let parsed = @json.parse(input, reject_duplicate_keys=true) catch {
-    err => return failure(InvalidInput, "invalid_json", err.to_string())
+    err => return Err(diagnostic("invalid_json", err.to_string()))
   }
   if !exact_problem_shape(parsed) {
-    return failure(
-      InvalidInput,
-      "invalid_schema",
-      "Expected precisely people, groups, together, apart, fixed and their documented fields",
+    return Err(
+      diagnostic(
+        "invalid_schema", "Expected precisely people, groups, together, apart, fixed and their documented fields",
+      ),
     )
   }
   let problem : Problem = @json.from_json(parsed) catch {
+    err => return Err(diagnostic("invalid_schema", err.to_string()))
+  }
+  Ok(problem)
+}
+
+///|
+/// Decode strict JSON input then solve.
+pub fn solve_json(input : String, max_nodes~ : Int32 = 100000) -> Report {
+  match decode_problem(input) {
+    Ok(problem) => solve(problem, max_nodes~)
+    Err(issue) =>
+      {
+        status: InvalidInput,
+        assignments: [],
+        explored: 0,
+        diagnostics: [issue],
+      }
+  }
+}
+
+///|
+/// Verify a complete proposed allocation without running the solver.
+/// The same report status is Solved if valid, InvalidInput otherwise.
+pub fn check_assignment_json(
+  problem_json : String,
+  assignments_json : String,
+) -> Report {
+  let problem = match decode_problem(problem_json) {
+    Ok(problem) => problem
+    Err(issue) =>
+      return {
+        status: InvalidInput,
+        assignments: [],
+        explored: 0,
+        diagnostics: [issue],
+      }
+  }
+  let parsed = @json.parse(assignments_json, reject_duplicate_keys=true) catch {
+    err => return failure(InvalidInput, "invalid_json", err.to_string())
+  }
+  if !array_objects_match(parsed, ["person", "group"]) {
+    return failure(
+      InvalidInput,
+      "invalid_schema",
+      "Expected assignment array of person/group objects",
+    )
+  }
+  let assignments : Array[Assignment] = @json.from_json(parsed) catch {
     err => return failure(InvalidInput, "invalid_schema", err.to_string())
   }
-  solve(problem, max_nodes~)
+  let issues = validate_assignment(problem, assignments)
+  if issues.length() > 0 {
+    { status: InvalidInput, assignments: [], explored: 0, diagnostics: issues, }
+  } else {
+    { status: Solved, assignments, explored: 0, diagnostics: [], }
+  }
 }
 
 ///|
