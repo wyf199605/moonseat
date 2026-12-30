@@ -93,6 +93,10 @@ moon run cmd/main -- --check "$(cat examples/classroom.json)" '[{"person":"a","g
 
 报告中的 `explored` 是尝试过的分配分支数，不是时间毫秒数。失败报告的 assignments 为空；diagnostics 提供稳定的机器可读 code 与人类可读 message。
 
+## 可用组限制（MoonBit API）
+
+特定参与者只能去部分桌组时，可调用 `solve_with_availability(problem, availability, max_nodes=100000)`，每条限制为 `{person: "a", groups: ["X", "Y"]}`。没有限制的人可以去任何组；空列表表示没有可用组。重复限制与同组成员的限制按交集计算，无法满足任何共同可用组为无解；未声明的人或组是无效输入。用 `validate_assignment_with_availability` 独立检查这个额外条件。原来的 `Problem` 与 `solve` 接口保持不变。
+
 ## 算法与边界
 
 1. 先验证 ID、容量、约束引用及列表上限；严格 JSON 拒绝重复、未知或缺失的字段。

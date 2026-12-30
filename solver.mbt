@@ -4,6 +4,7 @@ priv struct Normalized {
   members : Array[Array[Int32]]
   component_of : Array[Int32]
   lock_group : Array[Int32]
+  permitted : Array[Array[Bool]]
   conflict : Array[Array[Bool]]
   degrees : Array[Int32]
   capacity : Array[Int32]
@@ -32,7 +33,10 @@ fn union(parent : Array[Int32], a : Int32, b : Int32) -> Unit {
 
 ///|
 /// Called only after structural validation. Does not mutate the caller's input.
-fn normalize(problem : Problem) -> Result[Normalized, Diagnostic] {
+fn normalize(
+  problem : Problem,
+  availability~ : Array[Availability] = [],
+) -> Result[Normalized, Diagnostic] {
   let n = problem.people.length()
   let m = problem.groups.length()
   // Clamp capacities above n: no group can receive more than all people.
@@ -75,6 +79,15 @@ fn normalize(problem : Problem) -> Result[Normalized, Diagnostic] {
     component_of[i] = c
   }
   let k = members.length()
+  let permitted = Array::makei(k, _ => Array::make(m, true))
+  for rule in availability {
+    let c = component_of[find_person(problem, rule.person).unwrap()]
+    for g, group in problem.groups {
+      if !rule.groups.contains(group.id) {
+        permitted[c][g] = false
+      }
+    }
+  }
   let lock_group = Array::make(k, -1)
   for lock in problem.fixed {
     let c = component_of[find_person(problem, lock.person).unwrap()]
@@ -113,7 +126,9 @@ fn normalize(problem : Problem) -> Result[Normalized, Diagnostic] {
     let size = members[i].length()
     let mut fits = false
     for g in 0..<m {
-      if (lock_group[i] < 0 || lock_group[i] == g) && capacity[g] >= size {
+      if permitted[i][g] &&
+        (lock_group[i] < 0 || lock_group[i] == g) &&
+        capacity[g] >= size {
         fits = true
       }
     }
@@ -153,7 +168,15 @@ fn normalize(problem : Problem) -> Result[Normalized, Diagnostic] {
       }
     }
   }
-  Ok({ members, component_of, lock_group, conflict, degrees, capacity, })
+  Ok({
+    members,
+    component_of,
+    lock_group,
+    permitted,
+    conflict,
+    degrees,
+    capacity,
+  })
 }
 
 ///|
@@ -180,6 +203,9 @@ fn candidates(state : SearchState, component : Int32) -> Array[Int32] {
   let result : Array[Int32] = []
   let size = norm.members[component].length()
   for g in 0..<state.remaining.length() {
+    if !norm.permitted[component][g] {
+      continue
+    }
     if norm.lock_group[component] >= 0 && norm.lock_group[component] != g {
       continue
     }
@@ -272,7 +298,18 @@ fn search(state : SearchState, placed : Int32) -> SearchOutcome {
 ///|
 /// caller-controlled branch budget. Deterministic for identical ordered inputs.
 pub fn solve(problem : Problem, max_nodes~ : Int32 = 100000) -> Report {
-  let issues = validate_problem(problem)
+  solve_with_availability(problem, [], max_nodes~)
+}
+
+///|
+/// Solve with per-person allowed group lists. Restrictions are intersected
+/// across together-components and multiple entries for the same person.
+pub fn solve_with_availability(
+  problem : Problem,
+  availability : Array[Availability],
+  max_nodes~ : Int32 = 100000,
+) -> Report {
+  let issues = validate_availability(problem, availability)
   if max_nodes < 0 {
     issues.push(
       diagnostic("negative_budget", "Search budget must be nonnegative"),
@@ -286,7 +323,7 @@ pub fn solve(problem : Problem, max_nodes~ : Int32 = 100000) -> Report {
       diagnostics: issues,
     }
   }
-  match normalize(problem) {
+  match normalize(problem, availability~) {
     Err(issue) =>
       {
         status: Infeasible,
