@@ -129,3 +129,28 @@ pub fn summarize_json(
     Err(issue) => Err([issue])
   }
 }
+
+///|
+/// JSON adapter for a non-mutating together-component move preview.
+pub fn preview_move_json(
+  problem_json : String,
+  assignments_json : String,
+  person : String,
+  target_group : String,
+) -> Report {
+  let checked = check_assignment_json(problem_json, assignments_json)
+  if checked.status != Solved {
+    return checked
+  }
+  match decode_problem(problem_json) {
+    Ok(problem) =>
+      preview_move(problem, checked.assignments, person, target_group)
+    Err(issue) =>
+      {
+        status: InvalidInput,
+        assignments: [],
+        explored: 0,
+        diagnostics: [issue],
+      }
+  }
+}

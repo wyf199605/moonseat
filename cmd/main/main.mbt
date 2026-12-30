@@ -37,7 +37,20 @@ fn main {
     println(
       "Summary: moon run cmd/main -- --summary '<problem JSON>' '<assignment array JSON>'",
     )
+    println(
+      "Move: moon run cmd/main -- --move '<problem JSON>' '<assignment array JSON>' person target_group",
+    )
     println("Exit: 0 solved, 2 invalid input, 3 infeasible, 4 budget exceeded")
+    return
+  }
+  if args.length() > 1 && args[1] == "--move" {
+    if args.length() != 6 {
+      fail_usage(
+        "Expected --move, problem JSON, assignment array JSON, person, target group",
+      )
+      return
+    }
+    emit(@moonseat.preview_move_json(args[2], args[3], args[4], args[5]))
     return
   }
   if args.length() > 1 && args[1] == "--summary" {
